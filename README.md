@@ -1,2 +1,11 @@
-# web-scanner1406
-Ensure the security of your websites with the help of this website; simply enter the URL, and the platform will automatically assess your site's security. The "Sayeh-ye Mah" (Shadow of the Moon) group strives to build a better and more secure world.
+# 🛡️ اسکنر امنیتی سایه‌ی ماه | Saye Scan
+
+موتور اسکن امنیتی هوشمند گروه سایه‌ی ماه — بررسی کامل DNS، امنیت ایمیل (SPF/DMARC/DKIM)،
+تحلیل صفحه و کتابخانه‌ها با پایگاه CVE، کشف اطلاعات لو رفته و گزارش حرفه‌ای با تحلیل هوش مصنوعی.
+
+## 🚀 اجرا
+این پوشه را در ریپوی `saye-mah` در مسیر `scanner/` قرار دهید تا روی آدرس زیر منتشر شود:
+`https://wolftnt319-design.github.io/saye-mah/scanner/`
+
+## ⚖️ استفاده‌ی اخلاقی
+فقط سایت‌هایی را اسکن کنید که مالک آن هستید یا اجازه‌ی کتبی دارید.

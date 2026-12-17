@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سایه‌ی ماه | اسکنر امنیتی و تست نفوذ هوشمند</title>
+<meta name="description" content="اسکنر امنیتی سایه‌ی ماه — بررسی کامل امنیت سایت: DNS، ایمیل، گواهی SSL، حفره‌ها و اطلاعات لو رفته با تحلیل هوش مصنوعی و گزارش حرفه‌ای.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070d; --bg2:#0a0f1e; --card:#0d1426; --line:#1c2a4a;
+  --cyan:#22d3ee; --violet:#8b5cf6; --moon:#f5e6b8; --text:#e8eefc; --muted:#94a3c4;
+  --ok:#34d399; --warn:#fbbf24; --high:#f97316; --crit:#f43f5e; --info:#60a5fa;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Vazirmatn',Tahoma,sans-serif;overflow-x:hidden;line-height:1.8}
+::selection{background:var(--cyan);color:#001018}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--violet));border-radius:99px}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'JetBrains Mono',monospace;direction:ltr;text-align:left}
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+ radial-gradient(1px 1px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 12%,#fff 50%,transparent 51%),
+ radial-gradient(2px 2px at 45% 8%,#cfe9ff 50%,transparent 51%),radial-gradient(1px 1px at 88% 38%,#fff 50%,transparent 51%),
+ radial-gradient(1px 1px at 25% 55%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 62% 30%,#fff 50%,transparent 51%),
+ radial-gradient(1px 1px at 8% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 92% 78%,#fff 50%,transparent 51%),
+ radial-gradient(1px 1px at 35% 85%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 55% 65%,#fff 50%,transparent 51%);
+ opacity:.5;animation:twinkle 4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.3}to{opacity:.65}}
+/* nav */
+nav{position:fixed;top:0;right:0;left:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:14px 5%;background:rgba(5,7,13,.75);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:12px;font-weight:900;font-size:1.15rem}
+.logo .shield{width:42px;height:42px;flex-shrink:0}
+.logo small{display:block;font-size:.65rem;color:var(--cyan);font-weight:400;letter-spacing:2px}
+.nav-links{display:flex;gap:24px;font-size:.92rem;color:var(--muted)}
+.nav-links a{transition:.3s}.nav-links a:hover{color:var(--cyan)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:99px;font-weight:700;border:1px solid transparent;cursor:pointer;transition:.3s;font-family:inherit;font-size:1rem}
+.btn-primary{background:linear-gradient(135deg,var(--cyan),var(--violet));color:#fff;box-shadow:0 8px 30px rgba(34,211,238,.35)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(139,92,246,.45)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+/* hero */
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:130px 5% 70px;z-index:1}
+.hero-bg{position:absolute;inset:0;z-index:-1}
+.hero-bg img{width:100%;height:100%;object-fit:cover;opacity:.45}
+.hero-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(to left,rgba(5,7,13,.2),rgba(5,7,13,.85) 55%,var(--bg) 100%),linear-gradient(to top,var(--bg),transparent 40%)}
+.hero-content{max-width:760px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border:1px solid var(--line);border-radius:99px;background:rgba(13,20,38,.7);font-size:.85rem;color:var(--cyan)}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h1{font-size:clamp(2.3rem,6vw,4.2rem);font-weight:900;line-height:1.3;margin:20px 0 12px}
+.hero h1 .grad{background:linear-gradient(90deg,var(--moon),var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{color:var(--muted);font-size:1.1rem;max-width:620px}
+/* scan box */
+.scan-\boxed{margin-top:34px;background:rgba(10,15,30,.85);border:1px solid var(--line);border-radius:20px;padding:26px;max-width:680px;backdrop-filter:blur(10px);box-shadow:0 25px 70px rgba(0,0,0,.5)}
+.scan-box h3{font-size:1.05rem;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.scan-row{display:flex;gap:10px}
+.scan-row input{flex:1;padding:15px 18px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.95rem;direction:ltr;text-align:left;transition:.3s}
+.scan-row input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.scan-row .btn{padding:14px 28px;white-space:nowrap}
+.ethics{margin-top:12px;font-size:.8rem;color:var(--muted);display:flex;gap:6px;align-items:flex-start}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.quick button{font-size:.78rem;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;transition:.3s}
+.quick button:hover{border-color:var(--violet);color:var(--violet)}
+/* sections */
+section{padding:90px 5%;position:relative;z-index:1;max-width:1280px;margin:auto}
+.sec-head{text-align:center;margin-bottom:46px}
+.sec-head .tag{color:var(--cyan);font-size:.9rem;letter-spacing:1px}
+.sec-head h2{font-size:clamp(1.8rem,4vw,2.7rem);font-weight:900;margin-top:8px}
+.sec-head p{color:var(--muted);max-width:660px;margin:12px auto 0}
+/* scan console */
+#scanSection{display:none}
+.console-wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+@media(max-width:900px){.console-wrap{grid-template-columns:1fr}.nav-links{display:none}}
+.terminal{background:#04070f;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.terminal .bar{display:flex;align-items:center;gap:7px;padding:12px 16px;background:rgba(13,20,38,.8);border-bottom:1px solid var(--line)}
+.terminal .bar span{width:11px;height:11px;border-radius:50%}
+.terminal .bar span:nth-child(1){background:#f87171}.terminal .bar span:nth-child(2){background:#fbbf24}.terminal .bar span:nth-child(3){background:#34d399}
+.terminal .bar b{font-size:.8rem;color:var(--muted);margin-right:8px;font-weight:400}
+.term-body{padding:18px;height:420px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:.8rem;direction:ltr;text-align:left;line-height:2}
+.term-body .l{opacity:0;animation:fadeIn .3s forwards}
+@keyframes fadeIn{to{opacity:1}}
+.l.info{color:#7dd3fc}.l.ok{color:#34d399}.l.warn{color:#fbbf24}.l.risk{color:#fb7185}.l.ai{color:#c4b5fd}.l.sys{color:#94a3c4}
+.progress-wrap{padding:14px 18px;border-top:1px solid var(--line);background:rgba(13,20,38,.5)}
+.progress-label{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-bottom:8px}
+.progress-bg{height:9px;background:var(--bg2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:99px;transition:width .5s ease}
+.live-findings{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;height:513px;overflow-y:auto}
+.live-findings h4{font-size:.95rem;color:var(--muted);margin-bottom:14px}
+.finding-mini{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:12px;margin-bottom:9px;font-size:.85rem;background:rgba(10,15,30,.5);opacity:0;transform:translateY(12px);animation:pop .4s forwards}
+@keyframes pop{to{opacity:1;transform:none}}
+.sev-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:8px}
+/* report */
+#reportSection{display:none}
+.score-card{background:linear-gradient(150deg,var(--card),rgba(13,20,38,.6));border:1px solid var(--line);border-radius:24px;padding:40px;display:grid;grid-template-columns:280px 1fr;gap:36px;align-items:center}
+@media(max-width:820px){.score-card{grid-template-columns:1fr;text-align:center}}
+.gauge{position:relative;width:250px;height:145px;margin:auto}
+.gauge svg{width:100%;height:100%;transform:scaleX(-1)}
+.gauge .val{position:absolute;bottom:0;right:0;left:0;text-align:center}
+.gauge .val b{font-size:3.1rem;font-weight:900;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.gauge .val span{display:block;color:var(--muted);font-size:.85rem}
+.grade-chip{display:inline-block;padding:6px 22px;border-radius:99px;font-weight:900;font-size:1.15rem;margin-bottom:10px}
+.ai-summary{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.35);border-radius:18px;padding:26px 28px;margin-top:26px}
+.ai-summary h3{display:flex;align-items:center;gap:10px;font-size:1.15rem;margin-bottom:12px}
+.ai-summary h3 .orb{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#c4b5fd,var(--violet));box-shadow:0 0 18px rgba(139,92,246,.7);animation:pulse 2.6s infinite}
+.ai-summary p{color:var(--text);line-height:2.1}
+.cat-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:26px 0}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.cat b{font-size:.9rem}.cat .bar-bg{margin-top:10px}
+.finding{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:.3s}
+.finding:hover{border-color:rgba(34,211,238,.4)}
+.finding .head{padding:17px 20px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.sev-chip{font-size:.72rem;font-weight:700;padding:4px 12px;border-radius:99px;white-space:nowrap}
+.finding .head h4{flex:1;font-size:.98rem}
+.finding .head .chev{transition:.3s;color:var(--muted)}
+.finding.open .chev{transform:rotate(180deg)}
+.finding .body{display:none;padding:0 20px 20px;color:var(--muted);font-size:.92rem}
+.finding.open .body{display:block}
+.finding .body .row{display:flex;gap:8px;margin-top:10px}
+.finding .body .row b{color:var(--text);white-space:nowrap}
+.fix-\boxed{margin-top:14px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);border-radius:12px;padding:14px 16px}
+.fix-box b{color:var(--ok)}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.rec{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;font-size:.92rem}
+.rec .n{width:28px;height:28px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--violet));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem}
+.ask-ai{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.ask-ai h3{margin-bottom:12px}
+.ask-ai .chips{display:flex;gap:9px;flex-wrap:wrap}
+.ask-ai .chips button{padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font-family:inherit;font-size:.85rem;transition:.3s}
+.ask-ai .chips button:hover{border-color:var(--violet);color:var(--violet)}
+#aiAnswer{margin-top:16px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.3);border-radius:12px;padding:16px;display:none;font-size:.92rem;line-height:2.1}
+.report-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px;justify-content:center}
+.ext-links{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.ext-links a{font-size:.82rem;padding:8px 16px;border-radius:99px;border:1px dashed var(--line);color:var(--muted);transition:.3s}
+.ext-links a:hover{border-color:var(--cyan);color:var(--cyan)}
+/* features */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px}
+.card{background:linear-gradient(160deg,var(--card),rgba(13,20,38,.5));border:1px solid var(--line);border-radius:20px;padding:28px;transition:.35s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;right:0;left:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--violet));transform:scaleX(0);transition:.4s}
+.card:hover{transform:translateY(-7px);border-color:rgba(34,211,238,.45);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.card:hover::before{transform:scaleX(1)}
+.card .icon{font-size:2rem;margin-bottom:12px}
+.card h3{font-size:1.12rem;margin-bottom:7px}
+.card p{color:var(--muted);font-size:.92rem}
+.hist{margin-top:22px}
+.hist h4{color:var(--muted);font-size:.9rem;margin-bottom:10px}
+.hist .item{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 16px;margin-bottom:8px;font-size:.86rem;cursor:pointer;transition:.3s}
+.hist .item:hover{border-color:var(--cyan)}
+footer{border-top:1px solid var(--line);padding:40px 5%;text-align:center;color:var(--muted);font-size:.9rem;position:relative;z-index:1}
+footer .links{margin:12px 0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+footer .links a{color:var(--cyan)}
+.disclaimer{max-width:760px;margin:14px auto 0;font-size:.78rem;color:#6b7a99;line-height:1.9}
+@media(max-width:640px){.hero h1{font-size:2.15rem}section{padding:64px 5%}.scan-row{flex-direction:column}}
+@media print{
+ nav,.hero-bg,.stars,footer .links,.report-actions,.ask-ai,.ext-links,.quick,#scanSection{display:none!important}
+ body{background:#fff;color:#111}
+ .finding,.cat,.rec,.ai-summary,.score-card{border-color:#ccc!important;background:#fff!important;color:#111}
+ .sec-head p,.finding .body,.cat b{color:#333!important}
+}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<nav>
+  <a href="../" class="logo">
+    <svg class="shield" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M32 4 L56 14 V32 C56 46 45 56 32 60 C19 56 8 46 8 32 V14 Z" fill="url(#g1)" opacity=".9"/><path d="M38 20 A14 14 0 1 0 38 44 A11 11 0 1 1 38 20 Z" fill="#f5e6b8"/><circle cx="42" cy="26" r="2" fill="#fff"/><circle cx="47" cy="33" r="1.2" fill="#fff"/></svg>
+    <span>سایه‌ی ماه<small>SAYE SCAN · SECURITY</small></span>
+  </a>
+  <div class="nav-links">
+    <a href="#scanner">اسکنر</a><a href="#features">امکانات</a><a href="#reportSection">گزارش</a><a href="#contact">تماس</a><a href="../">سایت اصلی</a>
+  </div>
+  <a href="#scanner" class="btn btn-primary" style="padding:9px 20px;font-size:.88rem">شروع اسکن 🎯</a>
+</nav>
+
+<header class="hero" id="scanner">
+  <div class="hero-bg"><img src="images/hero-shield.jpg" alt="اسکنر امنیتی سایه‌ی ماه"></div>
+  <div class="hero-content">
+    <span class="badge"><span class="dot"></span> موتور اسکن آنلاین · به‌روزرسانی ۱۴۰۵</span>
+    <h1>اسکنر امنیتی <span class="grad">سایه‌ی ماه</span><br>نفوذ نکن، <span class="grad">کشف کن</span> 🛡️</h1>
+    <p class="lead">دامنه یا آدرس سایتت رو بده تا موتور هوشمند ما در چند ثانیه، <b style="color:var(--text)">DNS، ایمیل، گواهی SSL، هدرها، کتابخانه‌ها، اطلاعات لو رفته</b> و صدها نشانه‌ی امنیتی دیگه رو بررسی کنه و یه <b style="color:var(--text)">گزارش حرفه‌ای و تمیز</b> با راه‌حل فوری بهت بده.</p>
+
+    <div class="scan-box">
+      <h3>🎯 هدف اسکن را وارد کنید</h3>
+      <div class="scan-row">
+        <input type="text" id="targetInput" placeholder="example.com یا  https://example.com" spellcheck="false">
+        <button class="btn btn-primary" id="scanBtn" onclick="startScan()">🔍 شروع اسکن امنیتی</button>
+      </div>
+      <div class="quick">
+        <button onclick="quickScan('github.com')">github.com</button>
+        <button onclick="quickScan('google.com')">google.com</button>
+        <button onclick="quickScan('cloudflare.com')">cloudflare.com</button>
+      </div>
+      <div class="ethics">⚖️ <span>این ابزار برای بررسی امنیت سایت‌های <b>خودتان</b> یا با <b>اجازه‌ی مالک</b> طراحی شده است. استفاده‌ی غیراخلاقی ممنوع.</span></div>
+    </div>
+
+    <div class="hist" id="historyBox" style="display:none">
+      <h4>🕘 اسکن‌های اخیر شما</h4>
+      <div id="historyList"></div>
+    </div>
+  </div>
+</header>
+
+<section id="scanSection">
+  <div class="sec-head">
+    <span class="tag">// در حال اجرا</span>
+    <h2>🔍 عملیات اسکن امنیتی</h2>
+  </div>
+  <div class="console-wrap">
+    <div class="terminal">
+      <div class="bar"><span></span><span></span><span></span><b class="mono">saye-mah-scanner v2.0 — live</b></div>
+      <div class="term-body" id="termBody"></div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span id="progressText">در حال آماده‌سازی...</span><span id="progressPct">0%</span></div>
+        <div class="progress-bg"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+    <div class="live-findings">
+      <h4>⚡ یافته‌های زنده</h4>
+      <div id="liveFindings"><p style="color:var(--muted);font-size:.85rem">منتظر شروع اسکن...</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="reportSection">
+  <div class="sec-head">
+    <span class="tag">// گزارش نهایی</span>
+    <h2>📋 گزارش امنیتی شما</h2>
+    <p id="reportTarget"></p>
+  </div>
+
+  <div class="score-card">
+    <div class="gauge">
+      <svg viewBox="0 0 200 110">
+        <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1c2a4a" stroke-width="16" stroke-linecap="round"/>
+        <path id="gaugeArc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#gg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="251"/>
+        <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f43f5e"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>
+      </svg>
+      <div class="val"><b id="scoreVal">0</b><span>امتیاز امنیتی از ۱۰۰</span></div>
+    </div>
+    <div>
+      <div id="gradeChip" class="grade-chip">—</div>
+      <h3 id="riskTitle" style="font-size:1.35rem">در حال تحلیل...</h3>
+      <p id="riskDesc" style="color:var(--muted);margin-top:8px"></p>
+      <div class="cat-bars" id="catBars"></div>
+    </div>
+  </div>
+
+  <div class="ai-summary">
+    <h3><span class="orb"></span> تحلیل هوش مصنوعی سایه‌ی ماه</h3>
+    <p id="aiSummaryText" class=""></p>
+  </div>
+
+  <h3 style="margin:36px 0 16px;font-size:1.3rem">🔎 جزئیات یافته‌های امنیتی</h3>
+  <div id="findingsList"></div>
+
+  <h3 style="margin:36px 0 16px;font-size:1.3rem">✅ توصیه‌های اولویت‌دار ما</h3>
+  <div class="recs" id="recsList"></div>
+
+  <div class="ask-ai">
+    <h3>🤖 از موتور هوش مصنوعی بپرس</h3>
+    <div class="chips">
+      <button onclick="askAI('why')">چرا امتیازم پایینه؟</button>
+      <button onclick="askAI('top')">مهم‌ترین مشکل چیه؟</button>
+      <button onclick="askAI('email')">ایمیلم در برابر هک امنه؟</button>
+      <button onclick="askAI('perfect')">چطور ۱۰۰ بگیرم؟</button>
+    </div>
+    <div id="aiAnswer"></div>
+  </div>
+
+  <div class="report-actions">
+    <button class="btn btn-primary" onclick="downloadReport()">📥 دانلود گزارش کامل</button>
+    <button class="btn btn-ghost" onclick="window.print()">🖨️ چاپ / PDF گزارش</button>
+    <button class="btn btn-ghost" onclick="restartScan()">🔄 اسکن مجدد</button>
+  </div>
+  <div class="ext-links">
+    <a id="ssllabsLink" href="#" target="_blank" rel="noopener">🔬 تست عمیق TLS در SSL Labs</a>
+    <a id="shLink" href="#" target="_blank" rel="noopener">📡 بررسی هدرها در SecurityHeaders</a>
+    <a id="vtLink" href="#" target="_blank" rel="noopener">🧫 بررسی ویروس در VirusTotal</a>
+  </div>
+</section>
+
+<section id="features">
+  <div class="sec-head">
+    <span class="tag">// موتور اسکن</span>
+    <h2>زیر کاپوت چه خبر است؟</h2>
+    <p>هفت ماژول تخصصی که دست‌به‌دست هم می‌دهند تا تصویر کاملی از وضعیت امنیتی سایت شما بسازند.</p>
+  </div>
+  <div class="grid">
+    <div class="card"><div class="icon">🧬</div><h3>تحلیل DNS و DNSSEC</h3><p>بررسی رکوردهای A، AAAA، MX، NS، TXT، CAA و وضعیت DNSSEC از طریق DNS-over-HTTPS امن.</p></div>
+    <div class="card"><div class="icon">📧</div><h3>امنیت ایمیل (SPF/DKIM/DMARC)</h3><p>آیا کسی می‌تواند از دامنه‌ی شما ایمیل جعلی بفرستد؟ SPF، DMARC و DKIM دقیق بررسی می‌شوند.</p></div>
+    <div class="card"><div class="icon">🛡️</div><h3>حمل‌ونقل و URL</h3><p>تشخیص HTTP ناامن، پورت‌های غیرمعمول، دامنه‌های جعلی، هوموگلیف و الگوهای فیشینگ.</p></div>
+    <div class="card"><div class="icon">💻</div><h3>تحلیل صفحه و کتابخانه‌ها</h3><p>شناسایی jQuery، Bootstrap، وردپرس و... با پایگاه داده‌ی CVE برای پیدا کردن نسخه‌های آسیب‌پذیر.</p></div>
+    <div class="card"><div class="icon">🔑</div><h3>نشت اطلاعات حساس</h3><p>جست‌وجوی کلیدهای API، توکن‌ها، فایل‌های .env و .git در معرض دید و اطلاعات لو رفته در صفحه.</p></div>
+    <div class="card"><div class="icon">🤖</div><h3>موتور هوش مصنوعی</h3><p>ترکیب همه‌ی داده‌ها، محاسبه‌ی امتیاز ریسک، تولید گزارش فارسی و توصیه‌های قدم‌به‌قدم اختصاصی.</p></div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="sec-head">
+    <span class="tag">// ارتباط با ما</span>
+    <h2>گزارش نیاز به بررسی حرفه‌ای دارد؟</h2>
+    <p>تیم سایه‌ی ماه آماده‌ی تست نفوذ تخصصی، امن‌سازی سرور و مشاوره‌ی امنیتی است.</p>
+  </div>
+  <div class="score-card" style="grid-template-columns:1fr;text-align:center">
+    <div>
+      <p style="font-size:1.15rem">📧 ایمیل: <a href="mailto:wolftnt319@gmail.com" style="color:var(--cyan)">wolftnt319@gmail.com</a></p>
+      <p style="font-size:1.15rem;margin-top:8px">💻 گیت‌هاب: <a href="https://github.com/wolftnt319-design" target="_blank" rel="noopener" style="color:var(--cyan)">github.com/wolftnt319-design</a></p>
+      <div class="report-actions" style="margin-top:22px">
+        <a href="mailto:wolftnt319@gmail.com?subject=درخواست%20تست%20نفوذ%20تخصصی" class="btn btn-primary">✉️ درخواست تست نفوذ تخصصی</a>
+        <a href="../" class="btn btn-ghost">🌙 بازگشت به سایت اصلی</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>🌙 © ۱۴۰۵ <b>سایه‌ی ماه</b> — اسکنر امنیتی هوشمند | ساخته‌شده با ❤️ و هوش مصنوعی</p>
+  <div class="links">
+    <a href="mailto:wolftnt319@gmail.com">wolftnt319@gmail.com</a>
+    <a href="https://github.com/wolftnt319-design" target="_blank" rel="noopener">GitHub</a>
+    <a href="../">سایت اصلی</a>
+  </div>
+  <p class="disclaimer">⚠️ توجه: این ابزار یک ارزیابی خودکار و غیرتهاجمی (Passive) ارائه می‌دهد و جایگزین تست نفوذ تخصصی انسانی نیست. نتایج جنبه‌ی راهنمایی دارند. همیشه قبل از اسکن هر وب‌سایت، از مالک آن اجازه بگیرید. استفاده از این ابزار به معنای پذیرش مسئولیت استفاده‌ی اخلاقی است.</p>
+</footer>
+
+<script>
+'use strict';
+/* ================= state & helpers ================= */
+const state={hostname:'',fullUrl:'',findings:[],dns:{},pageHtml:null,subs:[],score:100};
+const SEV={
+  critical:{color:'var(--crit)',bg:'rgba(244,63,94,.15)',label:'بحرانی',w:25,icon:'🔴'},
+  high:{color:'var(--high)',bg:'rgba(249,115,22,.15)',label:'بالا',w:15,icon:'🟠'},
+  medium:{color:'var(--warn)',bg:'rgba(251,191,36,.15)',label:'متوسط',w:8,icon:'🟡'},
+  low:{color:'var(--info)',bg:'rgba(96,165,250,.15)',label:'پایین',w:3,icon:'🔵'},
+  info:{color:'var(--muted)',bg:'rgba(148,163,184,.12)',label:'اطلاعاتی',w:0,icon:'⚪'},
+  pass:{color:'var(--ok)',bg:'rgba(52,211,153,.15)',label:'ایمن',w:0,icon:'🟢'}
+};
+const CATS={url:'حمل‌ونقل و URL',dns:'DNS و زیرساخت',email:'امنیت ایمیل',webapp:'وب‌اپلیکیشن',exposure:'نشت اطلاعات'};
+function $(id){return document.getElementById(id)}
+function addFinding(f){state.findings.push(f);renderLive(f)}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function withTimeout(p,ms,tag){return Promise.race([p,new Promise(r=>setTimeout(()=>r({__timeout:tag||true}),ms))])}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* terminal log */
+function log(text,cls){
+  const b=$('termBody'); const d=document.createElement('div');
+  d.className='l '+(cls||'sys'); d.textContent=text;
+  b.appendChild(d); b.scrollTop=b.scrollHeight;
+}
+function setProgress(pct,text){
+  $('progressFill').style.width=pct+'%'; $('progressPct').textContent=Math.round(pct)+'%';
+  if(text)$('progressText').textContent=text;
+}
+
+/* live findings feed */
+function renderLive(f){
+  const box=$('liveFindings');
+  if(box.querySelector('p'))box.innerHTML='';
+  const s=SEV[f.severity];
+  const d=document.createElement('div'); d.className='finding-mini';
+  d.innerHTML=`<span class="sev-dot" style="background:${s.color}"></span><div><b>${esc(f.title)}</b><br><span style="color:var(--muted);font-size:.78rem">${s.label} · ${CATS[f.category]||''}</span></div>`;
+  box.prepend(d);
+}
+
+/* ================= DNS over HTTPS ================= */
+async function doh(name,type){
+  const eps=[
+    {u:'https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(name)+'&type='+encodeURIComponent(type),h:{accept:'application/dns-json'}},
+    {u:'https://dns.google/resolve?name='+encodeURIComponent(name)+'&type='+encodeURIComponent(type),h:{}}
+  ];
+  for(const ep of eps){
+    try{
+      const r=await withTimeout(fetch(ep.u,{headers:ep.h}),9000);
+      if(r&&r.ok){const j=await r.json();if(j)return j}
+    }catch(e){}
+  }
+  return null;
+}
+
+/* ================= proxy fetch ================= */
+const PROXIES=[
+  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),
+  u=>'https://corsproxy.io/?url='+encodeURIComponent(u),
+  u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u)
+];
+async function proxyGet(u){
+  for(const pf of PROXIES){
+    try{
+      const r=await withTimeout(fetch(pf(u)),13000);
+      if(r&&r.ok){
+        let t=await r.text();
+        if(t.startsWith('{')&&t.includes('"contents"')){try{t=JSON.parse(t).contents}catch(e){}}
+        if(t&&t.length>0)return t;
+      }
+    }catch(e){}
+  }
+  return null;
+}
+
+/* ================= knowledge base ================= */
+const VULN_DB=[
+  {re:/jquery[^\d]{0,20}(\d+)\.(\d+)\.(\d+)/i,name:'jQuery',ver:v=>v,check:(a,b)=>a<3||a==3&&b<5,sev:'high',cve:'CVE-2020-11022 / CVE-2020-11023',desc:'نسخه‌های قبل از 3.5.0 دارای آسیب‌پذیری XSS در متدهای html() هستند.'},
+  {re:/bootstrap(\.min)?\.js[^"']{0,60}?(\d+)\.(\d+)\.(\d+)/i,name:'Bootstrap',ver:(m)=>m[2]+'.'+m[3]+'.'+m[4],check:(a,b)=>a<4||a==4&&b<3,sev:'high',cve:'CVE-2019-8331',desc:'نسخه‌های قدیمی Bootstrap مستعد XSS در کامپوننت‌های tooltip و popover هستند.'},
+  {re:/lodash\.js[^"']{0,60}?(\d+)\.(\d+)\.(\d+)/i,name:'Lodash',ver:(m)=>m[1]+'.'+m[2]+'.'+m[3],check:(a,b,c)=>a<4||a==4&&b<17||a==4&&b==17&&c<21,sev:'high',cve:'CVE-2021-23337',desc:'آسیب‌پذیری Command Injection در توابع template.'},
+  {re:/angular(\.min)?\.js[^"']{0,60}?(\d+)\.(\d+)\.(\d+)/i,name:'AngularJS',ver:(m)=>m[2]+'.'+m[3]+'.'+m[4],check:(a,b)=>a<1||a==1&&b<8,sev:'medium',cve:'CVE-2022-25867',desc:'نسخه‌های قدیمی AngularJS دارای آسیب‌پذیری Prototype Pollution هستند.'}
+];
+const SECRET_PATTERNS=[
+  {re:/AKIA[0-9A-Z]{16}/g,name:'AWS Access Key ID',sev:'critical'},
+  {re:/AIza[0-9A-Za-z_\-]{35}/g,name:'Google API Key',sev:'critical'},
+  {re:/xox[baprs]-[0-9A-Za-z\-]{10,}/g,name:'Slack Token',sev:'critical'},
+  {re:/ghp_[0-9A-Za-z]{36}/g,name:'GitHub Token',sev:'critical'},
+  {re:/sk_live_[0-9A-Za-z]{24,}/g,name:'Stripe Secret Key',sev:'critical'},
+  {re:/-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/g,name:'Private Key',sev:'critical'}
+];
+const RISKY_TLDS=['tk','ml','ga','cf','gq','xyz','top','icu','buzz','work','click','loan','men'];
+const SUSY_KEYWORDS=['login','secure','verify','account','bank','wallet','update','confirm','paypal','crypto'];
+
+/* ================= scan pipeline ================= */
+async function startScan(){
+  const raw=$('targetInput').value.trim();
+  if(!raw){$('targetInput').focus();$('targetInput').style.borderColor='var(--crit)';setTimeout(()=>$('targetInput').style.borderColor='',1500);return}
+  let urlStr=raw;
+  if(!/^https?:\/\//i.test(urlStr))urlStr='https://'+urlStr;
+  let u;
+  try{u=new URL(urlStr)}catch(e){alert('آدرس واردشده معتبر نیست!');return}
+  state.hostname=u.hostname; state.fullUrl=u.href;
+  state.findings=[]; state.dns={}; state.pageHtml=null; state.subs=[];
+  $('scanBtn').disabled=true;
+  $('scanSection').style.display='block';
+  $('reportSection').style.display='none';
+  $('termBody').innerHTML=''; $('liveFindings').innerHTML='<p style="color:var(--muted);font-size:.85rem">در حال جمع‌آوری اطلاعات...</p>';
+  $('scanSection').scrollIntoView({behavior:'smooth'});
+  setProgress(2,'راه‌اندازی موتور اسکن...');
+
+  log('[SYS] ============================================','sys');
+  log('[SYS]  Saye-Mah Security Scanner v2.0','sys');
+  log('[SYS]  target: '+state.hostname,'sys');
+  log('[SYS]  time: '+new Date().toLocaleString('fa-IR'),'sys');
+  log('[SYS] ============================================','sys');
+
+  await analyzeURL(u);
+  setProgress(14,'تحلیل DNS و زیرساخت...');
+  await analyzeDNS();
+  setProgress(34,'بررسی امنیت ایمیل...');
+  await analyzeEmail();
+  setProgress(50,'جست‌وجوی زیردامنه‌ها (CT Logs)...');
+  await analyzeSubdomains();
+  setProgress(64,'تحلیل صفحه و کتابخانه‌ها...');
+  await analyzePage();
+  setProgress(82,'بررسی نشت اطلاعات و فایل‌های حساس...');
+  await analyzeExposure();
+  setProgress(92,'محاسبه‌ی امتیاز و تولید گزارش با هوش مصنوعی...');
+  await sleep(600);
+  buildReport();
+  setProgress(100,'اسکن کامل شد ✓');
+  log('[AI]  تحلیل نهایی انجام شد — گزارش آماده است.','ai');
+  $('scanBtn').disabled=false;
+  renderHistory(state.hostname);
+  await sleep(400);
+  $('reportSection').style.display='block';
+  $('reportSection').scrollIntoView({behavior:'smooth'});
+}
+
+function quickScan(d){$('targetInput').value=d;startScan()}
+function restartScan(){window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('targetInput').focus(),400)}
+
+/* ---------- 1. URL analysis ---------- */
+async function analyzeURL(u){
+  log('[INFO] ماژول ۱: تحلیل URL و حمل‌ونقل...','info');
+  await sleep(300);
+  const host=u.hostname;
+  /* http vs https */
+  if(u.protocol==='http:'){
+    addFinding({id:'http',severity:'high',category:'url',title:'ارتباط با HTTP ناامن است',
+      detail:'سایت از پروتکل HTTP استفاده می‌کند. داده‌ها بین کاربر و سرور به‌صورت متن ساده رد و بدل می‌شوند و قابل شنود (Man-in-the-Middle) هستند.',
+      impact:'سرقت رمز عبور، کوکی‌ها و اطلاعات کاربران توسط مهاجم در شبکه.',
+      fix:'گواهی SSL رایگان از Let\'s Encrypt نصب کنید و تمام ترافیک را به HTTPS هدایت (Redirect 301) کنید. هدر HSTS اضافه کنید.'});
+    log('[RISK] پروتکل HTTP ناامن شناسایی شد','risk');
+  }else{
+    addFinding({id:'https',severity:'pass',category:'url',title:'استفاده از HTTPS فعال است',
+      detail:'سایت از پروتکل امن HTTPS استفاده می‌کند.',impact:'—',fix:'—'});
+    log('[OK]   HTTPS فعال است','ok');
+  }
+  /* IP host */
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.includes(':')){
+    addFinding({id:'ip',severity:'medium',category:'url',title:'آدرس IP به‌جای دامنه استفاده شده',
+      detail:'سایت با IP مستقیم باز می‌شود؛ معمولاً نشانه‌ی عدم پیکربندی صحیح یا میزبانی موقت است و گواهی SSL معتبر برای آن صادر نمی‌شود.',
+      impact:'عدم اعتماد کاربران و مشکل در دریافت گواهی SSL.',fix:'یک دامنه ثبت کنید و آن را روی سرور تنظیم کنید.'});
+    log('[WARN] استفاده از IP مستقیم','warn');
+  }
+  /* punycode / homograph */
+  if(host.includes('xn--')){
+    addFinding({id:'puny',severity:'medium',category:'url',title:'دامنه‌ی بین‌المللی (Punycode) — احتمال هوموگلیف',
+      detail:'دامنه از کاراکترهای بین‌المللی ساخته شده (xn--). مهاجمان با کاراکترهای شبیه‌ساز (مثل آ در برابر a) دامنه‌های جعلی می‌سازند.',
+      impact:'احتمال فیشینگ و کلاهبرداری با جعل هویت برند.',fix:'مطمئن شوید این دامنه متعلق به شماست؛ برای بازدیدکنندگان نام دامنه را واضح نمایش دهید.'});
+    log('[WARN] دامنه Punycode شناسایی شد','warn');
+  }
+  /* @ in url */
+  if(u.href.includes('@')){
+    addFinding({id:'at',severity:'critical',category:'url',title:'کاراکتر @ در آدرس — الگوی فیشینگ',
+      detail:'وجود @ در URL یکی از تکنیک‌های کلاسیک فیشینگ است: مرورگر بخش بعد از @ را به‌عنوان هاست واقعی می‌بیند.',
+      impact:'هدایت کاربر به سرور مهاجم تحت پوشش آدرس معتبر.',fix:'این ساختار URL را حذف کنید.'});
+    log('[RISK] الگوی فیشینگ @ در URL','risk');
+  }
+  /* port */
+  if(u.port&&u.port!=='80'&&u.port!=='443'){
+    addFinding({id:'port',severity:'medium',category:'url',title:'پورت غیرمعمول باز است ('+u.port+')',
+      detail:'سرویس وب روی پورت استاندارد ارائه نمی‌شود.',impact:'افشای سرویس‌های جانبی و حملات خودکار روی پورت‌های غیراستاندارد.',
+      fix:'سرویس را به پورت 443 منتقل کنید یا دسترسی به پورت را محدود (Firewall) کنید.'});
+    log('[WARN] پورت غیرمعمول: '+u.port,'warn');
+  }
+  /* risky tld */
+  const tld=host.split('.').pop().toLowerCase();
+  if(RISKY_TLDS.includes(tld)){
+    addFinding({id:'tld',severity:'medium',category:'url',title:'پسوند دامنه پرریسک (.'+tld+')',
+      detail:'این پسوندها به‌دلیل رایگان یا ارزان بودن، بستر رایج حملات فیشینگ و بدافزار هستند.',
+      impact:'کاهش اعتماد کاربران و مسدود شدن احتمالی توسط فیلترهای امنیتی.',fix:'در صورت امکان به دامنه‌ی معتبرتری مهاجرت کنید.'});
+    log('[WARN] پسوند دامنه پرریسک: .'+tld,'warn');
+  }
+  /* suspicious keywords */
+  const hw=host.toLowerCase();
+  const hits=SUSY_KEYWORDS.filter(k=>hw.includes(k));
+  if(hits.length){
+    addFinding({id:'kw',severity:'low',category:'url',title:'کلمات حساس در نام دامنه ('+hits.join('، ')+')',
+      detail:'وجود کلماتی مثل login یا bank در دامنه، الگوی رایج فیشینگ است و برخی فیلترها آن را پرچم‌گذاری می‌کنند.',
+      impact:'احتمال پرچم‌گذاری اشتباه توسط آنتی‌فیشینگ.',fix:'این الگو طبیعی است اما مراقب ایمیل‌های جعلی با نام برند خود باشید.'});
+  }
+  /* subdomain depth */
+  const parts=host.split('.');
+  if(parts.length>4){
+    addFinding({id:'deep',severity:'low',category:'url',title:'زیردامنه‌های عمیق متعدد',
+      detail:'دامنه '+parts.length+' سطح دارد؛ زیردامنه‌های زیاد سطح حمله را افزایش می‌دهند.',
+      impact:'مدیریت سخت‌تر گواهی‌ها و تنظیمات امنیتی.',fix:'زیردامنه‌های بلااستفاده را حذف کنید.'});
+  }
+  log('[OK]   تحلیل URL کامل شد','ok');
+}
+
+/* ---------- 2. DNS ---------- */
+async function analyzeDNS(){
+  log('[INFO] ماژول ۲: دریافت رکوردهای DNS از طریق DoH...','info');
+  const h=state.hostname;
+  const a=await doh(h,'A');
+  await sleep(250);
+  if(a&&a.Answer&&a.Answer.length){
+    state.dns.a=a.Answer.map(x=>x.data);
+    log('[OK]   رکورد A: '+state.dns.a.join(', '),'ok');
+    addFinding({id:'dns-a',severity:'pass',category:'dns',title:'رکورد A یافت شد',detail:'دامنه به '+state.dns.a.length+' آدرس IP متصل است: '+state.dns.a.join('، '),impact:'—',fix:'—'});
+  }else{
+    addFinding({id:'dns-a',severity:'high',category:'dns',title:'رکورد A یافت نشد',
+      detail:'دامنه هیچ رکورد A (IPv4) ندارد؛ یعنی سایت در دسترس نیست یا DNS هنوز منتشر نشده.',impact:'عدم دسترسی کاربران به سایت.',fix:'رکورد A را در پنل DNS دامنه تنظیم کنید.'});
+    log('[RISK] رکورد A یافت نشد','risk');
+  }
+  /* DNSSEC */
+  if(a&&a.AD===true){
+    addFinding({id:'dnssec',severity:'pass',category:'dns',title:'DNSSEC فعال است',
+      detail:'پاسخ‌های DNS با DNSSEC امضا شده‌اند و در برابر Poisoning محافظت می‌شوند.',impact:'—',fix:'—'});
+    log('[OK]   DNSSEC تایید شد','ok');
+  }else if(a){
+    addFinding({id:'dnssec',severity:'low',category:'dns',title:'DNSSEC فعال نیست',
+      detail:'بدون DNSSEC، پاسخ‌های DNS قابل جعل (DNS Spoofing) هستند.',impact:'احتمال هدایت کاربران به سرور جعلی.',
+      fix:'DNSSEC را از طریق ثبت‌کننده‌ی دامنه فعال کنید.'});
+    log('[WARN] DNSSEC فعال نیست','warn');
+  }
+  const ns=await doh(h,'NS');
+  await sleep(200);
+  if(ns&&ns.Answer){state.dns.ns=ns.Answer.map(x=>x.data.replace(/\.$/,''));log('[INFO] NS: '+state.dns.ns.join(', '),'info')}
+  const caa=await doh(h,'CAA');
+  await sleep(200);
+  if(caa&&caa.Answer&&caa.Authority&&caa.Answer.length===0&&Array.isArray(caa.Authority)&&caa.Authority.length){
+    /* NODATA with SOA authority = domain exists but no CAA */
+    addFinding({id:'caa',severity:'info',category:'dns',title:'رکورد CAA ثبت نشده',
+      detail:'بدون رکورد CAA، هر صادرکننده‌ی گواهی SSL می‌تواند برای دامنه‌ی شما گواهی صادر کند.',impact:'احتمال صدور گواهی جعلی توسط CAهای ناشناس.',
+      fix:'رکورد CAA اضافه کنید تا فقط Let\'s Encrypt (یا CA مورد نظرتان) مجاز به صدور گواهی باشد.'});
+  }else if(caa&&caa.Answer&&caa.Answer.length){
+    addFinding({id:'caa',severity:'pass',category:'dns',title:'رکورد CAA فعال است',
+      detail:'صادرکنندگان مجاز گواهی SSL محدود شده‌اند.',impact:'—',fix:'—'});
+    log('[OK]   رکورد CAA یافت شد','ok');
+  }
+  const https=await doh(h,65);
+  await sleep(200);
+  if(https&&https.Answer&&https.Answer.length){
+    addFinding({id:'svcb',severity:'pass',category:'dns',title:'رکورد HTTPS (SVCB) پشتیبانی می‌شود',
+      detail:'دامنه از رکوردهای مدرن HTTPS DNS پشتیبانی می‌کند (نشانه‌ی زیرساخت به‌روز).',impact:'—',fix:'—'});
+    log('[OK]   رکورد HTTPS/SVCB مدرن یافت شد','ok');
+  }
+  log('[OK]   تحلیل DNS کامل شد','ok');
+}
+
+/* ---------- 3. Email security ---------- */
+async function analyzeEmail(){
+  log('[INFO] ماژول ۳: بررسی SPF / DKIM / DMARC...','info');
+  const h=state.hostname;
+  const txt=await doh(h,'TXT');
+  await sleep(250);
+  const recs=txt&&txt.Answer?txt.Answer.map(x=>String(x.data).replace(/^"|"$/g,'')):[];
+  const spf=recs.find(r=>r.startsWith('v=spf1'));
+  if(spf){
+    if(spf.includes('+all')){
+      addFinding({id:'spf-all',severity:'critical',category:'email',title:'SPF با +all — هر کسی می‌تواند ایمیل جعلی بفرستد!',
+        detail:'رکورد SPF شما با +all تمام سرورهای جهان را مجاز می‌کند. این یعنی هر مهاجمی می‌تواند از دامنه‌ی شما ایمیل بفرستد.',
+        impact:'فیشینگ و کلاهبرداری کامل با نام دامنه‌ی شما؛ بدنامی برند.',fix:'فوراً +all را به -all تغییر دهید.'});
+      log('[RISK] SPF خطرناک: +all','risk');
+    }else{
+      const strict=spf.includes('-all');
+      addFinding({id:'spf',severity:strict?'pass':'low',category:'email',title:strict?'SPF با سیاست سخت‌گیرانه (-all)':'SPF با سیاست نرم (~all)',
+        detail:'رکورد SPF: '+spf,impact:strict?'—':'ایمیل‌های جعلی ممکن است به پوشه‌ی اسپم بروند اما کاملاً رد نشوند.',
+        fix:strict?'—':'برای حداکثر امنیت، ~all را به -all تغییر دهید.'});
+      log('[OK]   SPF یافت شد ('+(strict?'-all':'~all')+')','ok');
+    }
+  }else{
+    addFinding({id:'spf-no',severity:'high',category:'email',title:'رکورد SPF وجود ندارد',
+      detail:'بدون SPF، سرورهای دریافت‌کننده نمی‌توانند تشخیص دهند چه سرورهایی مجاز به ارسال ایمیل از دامنه‌ی شما هستند.',
+      impact:'هر کسی می‌تواند ایمیل جعلی با دامنه‌ی شما بفرستد (Email Spoofing).',
+      fix:'رکورد TXT زیر را اضافه کنید: v=spf1 include:_spf.google.com ~all (متناسب با سرویس ایمیل خود)'});
+    log('[RISK] SPF یافت نشد — خطر جعل ایمیل','risk');
+  }
+  /* DMARC */
+  const dmarc=await doh('_dmarc.'+h,'TXT');
+  await sleep(250);
+  const drecs=dmarc&&dmarc.Answer?dmarc.Answer.map(x=>String(x.data).replace(/^"|"$/g,'')):[];
+  const dm=drecs.find(r=>r.startsWith('v=DMARC1'));
+  if(dm){
+    const p=(dm.match(/p=([a-z]+)/)||[])[1]||'none';
+    const map={reject:{sev:'pass',t:'DMARC با سیاست reject — عالی!',d:'ایمیل‌های جعلی کاملاً رد می‌شوند.',f:'—'},
+      quarantine:{sev:'low',t:'DMARC با سیاست quarantine',d:'ایمیل‌های جعلی به قرنطینه می‌روند.',f:'برای حداکثر امنیت p=reject را فعال کنید.'},
+      none:{sev:'medium',t:'DMARC فقط در حالت مانیتورینگ (p=none)',d:'سیاست p=none فقط گزارش می‌گیرد و جلوی جعل ایمیل را نمی‌گیرد.',f:'پس از بررسی گزارش‌ها، سیاست را به p=quarantine و سپس p=reject ارتقا دهید.'}};
+    const m=map[p]||map.none;
+    addFinding({id:'dmarc',severity:m.sev,category:'email',title:m.t,detail:'رکورد DMARC: '+dm,impact:m.d,fix:m.f});
+    log('[OK]   DMARC یافت شد (p='+p+')','ok');
+  }else{
+    addFinding({id:'dmarc-no',severity:'high',category:'email',title:'رکورد DMARC وجود ندارد',
+      detail:'بدون DMARC، هیچ سیاستی برای مقابله با ایمیل‌های جعلی از دامنه‌ی شما وجود ندارد و گزارشی هم دریافت نمی‌کنید.',
+      impact:'فیشینگ گسترده با نام دامنه‌ی شما بدون هشدار.',fix:'رکورد TXT در _dmarc.'+h+' اضافه کنید: v=DMARC1; p=quarantine; rua=mailto:your@email'});
+    log('[RISK] DMARC یافت نشد','risk');
+  }
+  /* DKIM common selectors */
+  const sels=['default','google','selector1','selector2','k1','mail','dkim'];
+  let dkimFound=false;
+  for(const s of sels){
+    const d=await doh(s+'._domainkey.'+h,'TXT');
+    if(d&&d.Answer&&d.Answer.some(x=>String(x.data).includes('v=DKIM1'))){
+      dkimFound=true;
+      addFinding({id:'dkim',severity:'pass',category:'email',title:'DKIM فعال است (سلکتور '+s+')',
+        detail:'ایمیل‌ها با امضای دیجیتال DKIM ارسال می‌شوند.',impact:'—',fix:'—'});
+      log('[OK]   DKIM یافت شد ('+s+')','ok');
+      break;
+    }
+    await sleep(150);
+  }
+  if(!dkimFound){
+    addFinding({id:'dkim-no',severity:'medium',category:'email',title:'DKIM یافت نشد (در سلکتورهای رایج)',
+      detail:'امضای DKIM در سلکتورهای رایج (default, google, selector1...) شناسایی نشد. ممکن است با سلکتور دیگری فعال باشد.',
+      impact:'ایمیل‌های شما اعتبار کمتری نزد فیلترهای اسپم دارند.',fix:'DKIM را در پنل سرویس ایمیل خود (مثلاً Google Workspace) فعال کنید.'});
+    log('[WARN] DKIM شناسایی نشد','warn');
+  }
+  /* MX */
+  const mx=await doh(h,'MX');
+  await sleep(200);
+  if(mx&&mx.Answer&&mx.Answer.length){
+    const servers=mx.Answer.map(x=>x.data.replace(/\.$/,'')).join('، ');
+    addFinding({id:'mx',severity:'info',category:'email',title:'سرورهای ایمیل (MX)',detail:'ایمیل‌های دامنه به این سرورها می‌روند: '+servers,impact:'—',fix:'—'});
+    log('[INFO] MX: '+servers,'info');
+  }else{
+    addFinding({id:'mx-no',severity:'info',category:'email',title:'رکورد MX ثبت نشده',detail:'این دامنه سرویس ایمیل دریافتی ندارد.',impact:'—',fix:'—'});
+  }
+  log('[OK]   تحلیل امنیت ایمیل کامل شد','ok');
+}
+
+/* ---------- 4. Subdomains (CT) ---------- */
+async function analyzeSubdomains(){
+  log('[INFO] ماژول ۴: جست‌وجوی زیردامنه‌ها در گواهی‌نامه‌های عمومی...','info');
+  const h=state.hostname;
+  let names=new Set();
+  const crt=await withTimeout(fetch('https://crt.sh/?q=%25.'+encodeURIComponent(h)+'&output=json'),12000);
+  if(crt&&crt.ok){
+    try{
+      const rows=await crt.json();
+      rows.slice(0,300).forEach(r=>String(r.name_value).split('\n').forEach(n=>names.add(n.trim().toLowerCase())));
+      log('[OK]   crt.sh: '+names.size+' نام یافت شد','ok');
+    }catch(e){}
+  }
+  if(!names.size){
+    const cs=await withTimeout(fetch('https://api.certspotter.com/v1/issuances?domain='+encodeURIComponent(h)+'&include_subdomains=true&expand=dns_names'),12000);
+    if(cs&&cs.ok){
+      try{
+        const rows=await cs.json();
+        rows.forEach(r=>(r.dns_names||[]).forEach(n=>names.add(n.trim().toLowerCase())));
+        log('[OK]   certspotter: '+names.size+' نام یافت شد','ok');
+      }catch(e){}
+    }
+  }
+  if(names.size){
+    state.subs=[...names].filter(n=>n==='*.'+h||n.endsWith('.'+h)||n===h);
+    const wildcard=state.subs.some(n=>n.startsWith('*.'));
+    const risky=state.subs.filter(n=>/^(admin|test|dev|staging|cpanel|webmail|vpn|mail|portal|login|db|phpmyadmin)/.test(n.split('.')[0]));
+    addFinding({id:'subs',severity:risky.length?'low':'info',category:'dns',title:'زیردامنه‌های عمومی ('+state.subs.length+' مورد)',
+      detail:'در لاگ گواهی‌ها '+state.subs.length+' زیردامنه ثبت شده'+(wildcard?' (شامل wildcard)':'')+'. نمونه‌های حساس: '+(risky.length?risky.slice(0,6).join('، '):'—'),
+      impact:'هر زیردامنه‌ی فراموش‌شده می‌تواند درِ پشتی مهاجمان باشد.',fix:'زیردامنه‌های بلااستفاده را حذف و مابقی را اسکن کنید.'});
+  }else{
+    log('[WARN] سرویس‌های CT در دسترس نبودند (نیازمند بررسی دستی)','warn');
+    addFinding({id:'subs-na',severity:'info',category:'dns',title:'فهرست زیردامنه‌ها در دسترس نبود',
+      detail:'سرویس‌های Certificate Transparency پاسخ ندادند. خودتان زیردامنه‌ها را با ابزارهایی مثل crt.sh بررسی کنید.',impact:'—',fix:'به‌صورت دستی در crt.sh دامنه‌ی خود را جست‌وجو کنید.'});
+  }
+  log('[OK]   ماژول زیردامنه‌ها کامل شد','ok');
+}
+
+/* ---------- 5. Page analysis ---------- */
+async function analyzePage(){
+  log('[INFO] ماژول ۵: دریافت و تحلیل صفحه‌ی اصلی...','info');
+  const html=await proxyGet(state.fullUrl);
+  if(!html||html.length<50){
+    log('[WARN] صفحه از طریق پروکسی قابل دریافت نبود (محدودیت CORS) — تحلیل محدود شد','warn');
+    addFinding({id:'page-na',severity:'info',category:'webapp',title:'تحلیل محتوای صفحه محدود بود',
+      detail:'مرورگر شما به‌دلیل محدودیت CORS نتوانست مستقیماً محتوای سایت هدف را بخواند. بررسی‌های DNS و ایمیل کامل انجام شد.',
+      impact:'—',fix:'برای تحلیل عمیق‌تر صفحه، از لینک‌های SSL Labs و SecurityHeaders در انتهای گزارش استفاده کنید.'});
+    return;
+  }
+  state.pageHtml=html;
+  log('[OK]   صفحه دریافت شد ('+Math.round(html.length/1024)+' KB)','ok');
+  /* mixed content */
+  const insecure=(html.match(/(src|href)=["']http:\/\/[^"']+/gi)||[]);
+  const incScripts=insecure.filter(x=>/\.js|script/i.test(x));
+  if(incScripts.length){
+    addFinding({id:'mixed',severity:'high',category:'webapp',title:'محتوای ناامن (Mixed Content)',
+      detail:incScripts.length+' منبع اسکریپت/استایل از HTTP بارگذاری می‌شوند در حالی که صفحه HTTPS است.',
+      impact:'مهاجم می‌تواند اسکریپت مخرب را جایگزین کند.',fix:'تمام آدرس‌ها را به HTTPS تغییر دهید (یا از // استفاده کنید).'});
+    log('[RISK] Mixed Content: '+incScripts.length+' مورد','risk');
+  }
+  /* forms */
+  if(/<form[^>]*action=["']http:/i.test(html)||(/<form/i.test(html)&&state.fullUrl.startsWith('http://'))){
+    addFinding({id:'form',severity:'critical',category:'webapp',title:'فرم روی ارتباط ناامن ارسال می‌شود',
+      detail:'یک یا چند فرم (احتمالاً ورود/ثبت‌نام) داده‌ها را روی HTTP ارسال می‌کنند.',impact:'سرقت رمز عبور و اطلاعات کاربران.',
+      fix:'action فرم‌ها را به HTTPS تغییر دهید و HSTS فعال کنید.'});
+    log('[RISK] فرم ناامن شناسایی شد','risk');
+  }
+  if(/<input[^>]*type=["']password/i.test(html)&&state.fullUrl.startsWith('http://')){
+    addFinding({id:'pw',severity:'critical',category:'webapp',title:'فیلد رمز عبور روی HTTP!',
+      detail:'صفحه‌ی ورود روی اتصال ناامن HTTP است.',impact:'رمز عبور کاربران به‌صورت متن ساده در شبکه قابل شنود است.',fix:'فوراً SSL نصب و HTTPS را اجباری کنید.'});
+    log('[RISK] فیلد رمز روی HTTP — بحرانی!','risk');
+  }
+  /* secrets in page */
+  for(const sp of SECRET_PATTERNS){
+    const m=html.match(sp.re);
+    if(m){
+      addFinding({id:'secret-'+sp.name,severity:'critical',category:'exposure',title:'اطلاعات حساس در صفحه: '+sp.name,
+        detail:'الگوی '+sp.name+' در کد صفحه پیدا شد ('+m.length+' مورد). این کلیدها/توکن‌ها عمومی هستند!',impact:'دسترسی کامل مهاجمان به سرویس‌های متصل.',
+        fix:'فوراً این کلید را باطل (Revoke) کنید، کلید جدید بسازید و آن را از کد حذف و به متغیر محیطی منتقل کنید.'});
+      log('[RISK] نشت '+sp.name+' در صفحه!','risk');
+    }
+  }
+  /* comments with sensitive words */
+  const comments=html.match(/<!--[\s\S]{0,300}?-->/g)||[];
+  const sens=comments.filter(c=>/password|secret|api.?key|todo|fixme|hack/i.test(c));
+  if(sens.length){
+    addFinding({id:'comments',severity:'medium',category:'exposure',title:'کامنت‌های حساس در کد صفحه',
+      detail:sens.length+' کامنت شامل کلماتی مثل password یا TODO در HTML وجود دارد.',impact:'افشای اطلاعات داخلی به مهاجمان.',
+      fix:'قبل از انتشار، کامنت‌های حساس را از کد حذف کنید.'});
+    log('[WARN] کامنت‌های حساس در HTML','warn');
+  }
+  /* libraries */
+  for(const lib of VULN_DB){
+    const m=html.match(lib.re);
+    if(m&&m[1]!==undefined||m&&m[2]!==undefined){
+      try{
+        const vstr=typeof lib.ver==='function'?lib.ver(m):m[0];
+        const nums=vstr.split('.').map(n=>parseInt(n)||0);
+        if(lib.check(nums[0]||0,nums[1]||0,nums[2]||0)){
+          addFinding({id:'lib-'+lib.name,severity:lib.sev,category:'webapp',title:'کتابخانه‌ی آسیب‌پذیر: '+lib.name+' نسخه‌ی '+vstr,
+            detail:lib.desc+' ('+lib.cve+')',impact:'اجرای کد مخرب توسط مهاجم روی مرورگر کاربران.',
+            fix:lib.name+' را به آخرین نسخه‌ی پایدار ارتقا دهید.'});
+          log('[RISK] '+lib.name+' آسیب‌پذیر ('+vstr+')','risk');
+        }else{
+          addFinding({id:'libok-'+lib.name,severity:'pass',category:'webapp',title:lib.name+' نسخه‌ی '+vstr+' (به‌روز)',detail:'نسخه‌ی شناسایی‌شده آسیب‌پذیری شناخته‌شده‌ی مهم ندارد.',impact:'—',fix:'—'});
+          log('[OK]   '+lib.name+' '+vstr,'ok');
+        }
+      }catch(e){}
+    }
+  }
+  /* version disclosure */
+  const gen=html.match(/<meta[^>]+generator[^>]+content=["']([^"']+)/i);
+  if(gen){
+    addFinding({id:'gen',severity:'low',category:'exposure',title:'افشای نسخه‌ی نرم‌افزار ('+gen[1]+')',
+      detail:'تگ generator نسخه‌ی دقیق سیستم مدیریت محتوا را نشان می‌دهد.',impact:'مهاجمان نسخه‌های آسیب‌پذیر را هدف می‌گیرند.',
+      fix:'تگ meta generator را از قالب حذف کنید.'});
+  }
+  /* wp */
+  if(/wp-content|wp-includes/i.test(html)){
+    addFinding({id:'wp',severity:'info',category:'webapp',title:'وردپرس شناسایی شد',
+      detail:'سایت با وردپرس ساخته شده. افزونه‌های قدیمی رایج‌ترین منبع نفوذ در وردپرس هستند.',impact:'—',
+      fix:'افزونه‌ها و قالب‌ها را به‌روز نگه دارید و افزونه‌های بلااستفاده را حذف کنید.'});
+  }
+  /* target blank */
+  const tb=(html.match(/target=["']_blank["'][^>]*>/gi)||[]).filter(x=>!/rel=["'][^"']*noopener/.test(x)).length;
+  if(tb){
+    addFinding({id:'blank',severity:'low',category:'webapp',title:'لینک‌های target=_blank بدون rel=noopener ('+tb+' مورد)',
+      detail:'این لینک‌ها به صفحه‌ی بازشده اجازه‌ی دسترسی به پنجره‌ی شما را می‌دهند (Reverse Tabnabbing).',
+      impact:'تغییر مسیر صفحه‌ی شما توسط سایت مقصد.',fix:'rel="noopener noreferrer" به این لینک‌ها اضافه کنید.'});
+  }
+  /* info emails */
+  const emails=(html.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/g)||[]).filter(e=>!e.includes('example')&&!e.endsWith('.png')&&!e.endsWith('.jpg'));
+  if(emails.length>2){
+    addFinding({id:'emails',severity:'info',category:'exposure',title:'ایمیل‌های عمومی در صفحه ('+emails.length+' مورد)',
+      detail:'ایمیل‌هایی مثل '+[...new Set(emails)].slice(0,3).join('، ')+' در صفحه هستند.',impact:'هدف اسپم و فیشینگ هدفمند.',
+      fix:'در صورت امکان از فرم تماس به‌جای نمایش مستقیم ایمیل استفاده کنید.'});
+  }
+  log('[OK]   تحلیل صفحه کامل شد','ok');
+}
+
+/* ---------- 6. Exposure probes ---------- */
+async function analyzeExposure(){
+  log('[INFO] ماژول ۶: بررسی فایل‌های حساس در معرض دید...','info');
+  const base='https://'+state.hostname+'/';
+  const probes=[
+    {path:'.git/HEAD',test:t=>/^ref:/.test(t),title:'.git در معرض دسترسی!',sev:'critical',desc:'فایل .git/HEAD عمومی است؛ کل تاریخچه‌ی کد، تنظیمات و احتمالاً رمزها قابل دانلود است.',fix:'دسترسی به مسیر .git را در وب‌سرور مسدود کنید (Nginx: location ~ /\.git { deny all; })'},
+    {path:'.env',test:t=>/(APP_KEY|DB_PASSWORD|SECRET|API_KEY|AWS_)/i.test(t),title:'.env در معرض دسترسی!',sev:'critical',desc:'فایل .env شامل کلیدها و رمزهای سرور قابل خواندن است.',fix:'فوراً فایل .env را از دسترس وب خارج کنید و تمام کلیدها را باطل و جایگزین کنید.'},
+    {path:'robots.txt',test:t=>/user-agent/i.test(t),title:'robots.txt موجود است',sev:'info',desc:'فایل robots.txt مسیرهای سایت را نشان می‌دهد.',fix:'مسیرهای حساس را در robots.txt افشا نکنید (این فایل مخفی‌ساز نیست).'},
+    {path:'sitemap.xml',test:t=>/<(urlset|sitemapindex)/i.test(t),title:'sitemap.xml موجود است',sev:'info',desc:'نقشه‌ی سایت برای موتورهای جست‌وجو.',fix:'—'}
+  ];
+  for(const p of probes){
+    const t=await proxyGet(base+p.path);
+    await sleep(150);
+    if(t&&p.test(t)){
+      addFinding({id:'exp-'+p.path,severity:p.sev,category:'exposure',title:p.title,
+        detail:p.desc+' (مسیر: /'+p.path+')',impact:p.sev==='critical'?'خطر فوری نفوذ و سرقت اطلاعات.':'—',fix:p.fix});
+      log((p.sev==='critical'?'[RISK] ':'[INFO] ')+p.title,(p.sev==='critical'?'risk':'info'));
+    }
+  }
+  log('[OK]   بررسی نشت اطلاعات کامل شد','ok');
+}
+
+/* ================= report builder ================= */
+function buildReport(){
+  /* score */
+  let score=100;
+  const catScores={url:100,dns:100,email:100,webapp:100,exposure:100};
+  for(const f of state.findings){
+    const w=SEV[f.severity].w;
+    score-=w;
+    if(catScores[f.category]!==undefined&&w>0)catScores[f.category]-=w*2.2;
+  }
+  score=Math.max(5,Math.min(100,score));
+  state.score=score;
+  const grade=score>=95?'A+':score>=85?'A':score>=75?'B':score>=65?'C':score>=50?'D':'F';
+  const gradeColors={'A+':'var(--ok)','A':'var(--ok)','B':'#a3e635','C':'var(--warn)','D':'var(--high)','F':'var(--crit)'};
+  $('gradeChip').textContent='نمره‌ی امنیت: '+grade;
+  $('gradeChip').style.background=gradeColors[grade];
+  $('gradeChip').style.color='#04121c';
+  /* gauge */
+  const arc=$('gaugeArc');
+  arc.style.strokeDashoffset=251-(score/100)*251;
+  arc.style.transition='stroke-dashoffset 1.4s ease';
+  /* count up */
+  let n=0;const iv=setInterval(()=>{n++;$('scoreVal').textContent=n;if(n>=Math.round(score))clearInterval(iv)},14);
+  /* risk title */
+  const crit=state.findings.filter(f=>f.severity==='critical').length;
+  const high=state.findings.filter(f=>f.severity==='high').length;
+  const med=state.findings.filter(f=>f.severity==='medium').length;
+  const low=state.findings.filter(f=>f.severity==='low').length;
+  const pass=state.findings.filter(f=>f.severity==='pass').length;
+  $('reportTarget').innerHTML='هدف اسکن: <b class="mono" style="color:var(--cyan)">'+esc(state.hostname)+'</b> · '+new Date().toLocaleString('fa-IR');
+  if(crit>0){$('riskTitle').textContent='⚠️ وضعیت بحرانی — اقدام فوری لازم است';$('riskTitle').style.color='var(--crit)'}
+  else if(high>1){$('riskTitle').textContent='🟠 ریسک بالا — توصیه‌ها را جدی بگیرید';$('riskTitle').style.color='var(--high)'}
+  else if(score>=85){$('riskTitle').textContent='🟢 وضعیت خوب — آفرین!';$('riskTitle').style.color='var(--ok)'}
+  else{$('riskTitle').textContent='🟡 وضعیت متوسط — جای بهبود دارد';$('riskTitle').style.color='var(--warn)'}
+  $('riskDesc').textContent='در مجموع '+state.findings.length+' مورد بررسی شد: '+crit+' بحرانی، '+high+' بالا، '+med+' متوسط، '+low+' پایین و '+pass+' مورد ایمن.';
+  /* cat bars */
+  const cb=$('catBars');cb.innerHTML='';
+  for(const [k,label] of Object.entries(CATS)){
+    const v=Math.max(3,Math.round(catScores[k]||100));
+    const col=v>=80?'var(--ok)':v>=55?'var(--warn)':'var(--crit)';
+    cb.innerHTML+=`<div class="cat"><b>${label}</b><div class="bar-bg"><div class="bar-fill" style="width:${v}%;background:${col}"></div></div><span style="font-size:.78rem;color:var(--muted)">${v} از ۱۰۰</span></div>`;
+  }
+  /* AI summary */
+  const worst=state.findings.filter(f=>f.severity==='critical'||f.severity==='high').slice(0,3);
+  let sum='بر اساس تحلیل '+state.findings.length+' نشانه‌ی امنیتی، امتیاز سایت <b>'+score+'</b> از ۱۰۰ ثبت شد. ';
+  if(worst.length){
+    sum+='مهم‌ترین چالش‌ها: '+worst.map(f=>'«'+f.title+'»').join('، ')+'. ';
+    sum+= crit? 'با توجه به وجود یافته‌های بحرانی، پیشنهاد می‌کنیم همین امروز اقدام کنید؛ این مشکلات معمولاً در حملات خودکار هدف قرار می‌گیرند. ':
+      'خبر خوب اینکه بحرانی وجود ندارد؛ با رفع موارد بالا، امنیت سایت شما چشمگیر خواهد شد. ';
+  }else{
+    sum+='خبر خوب اینکه هیچ مشکل بحرانی یا پرخطری شناسایی نشد! زیرساخت شما وضعیت سالمی دارد. برای حفظ این سطح، به‌روزرسانی‌های دوره‌ای را فراموش نکنید. ';
+  }
+  const emailF=state.findings.filter(f=>f.category==='email'&&f.severity!=='pass'&&f.severity!=='info');
+  sum+= emailF.length? 'در حوزه‌ی ایمیل، '+emailF.length+' مورد نیاز به بهبود دارید تا جعل ایمیل با دامنه‌ی شما ممکن نباشد. ' : 'ایمیل شما (SPF/DMARC/DKIM) وضعیت قابل قبولی دارد. ';
+  sum+='این گزارش به‌صورت خودکار و غیرتهاجمی تولید شده و برای تصمیم‌گیری نهایی، مشاوره با متخصص امنیت توصیه می‌شود. — سایه‌ی ماه 🌙';
+  $('aiSummaryText').innerHTML=sum;
+  /* findings list */
+  const order={critical:0,high:1,medium:2,low:3,info:4,pass:5};
+  const sorted=[...state.findings].sort((a,b)=>order[a.severity]-order[b.severity]);
+  const fl=$('findingsList');fl.innerHTML='';
+  for(const f of sorted){
+    const s=SEV[f.severity];
+    const el=document.createElement('div');el.className='finding';
+    el.innerHTML=`<div class="head" onclick="this.parentElement.classList.toggle('open')">
+      <span class="sev-chip" style="background:${s.bg};color:${s.color}">${s.icon} ${s.label}</span>
+      <h4>${esc(f.title)}</h4>
+      <span style="font-size:.75rem;color:var(--muted)">${CATS[f.category]||''}</span>
+      <span class="chev">▼</span>
+    </div>
+    <div class="body">
+      <div class="row"><b>توضیح:</b><span>${esc(f.detail)}</span></div>
+      <div class="row"><b>اثر امنیتی:</b><span>${esc(f.impact)}</span></div>
+      ${f.fix&&f.fix!=='—'?`<div class="fix-box"><b>✅ راه‌حل:</b> ${esc(f.fix)}</div>`:''}
+    </div>`;
+    fl.appendChild(el);
+  }
+  /* recommendations */
+  const recs=sorted.filter(f=>f.fix&&f.fix!=='—'&&f.severity!=='pass'&&f.severity!=='info').slice(0,8);
+  const rl=$('recsList');rl.innerHTML='';
+  if(!recs.length){
+    rl.innerHTML='<div class="rec"><span class="n">✓</span><div>توصیه‌ی فوری وجود ندارد — وضعیت عالی است! فقط به‌روزرسانی دوره‌ای را فراموش نکنید.</div></div>';
+  }
+  recs.forEach((f,i)=>{
+    rl.innerHTML+=`<div class="rec"><span class="n">${i+1}</span><div><b>${esc(f.title)}</b><br><span style="color:var(--muted)">${esc(f.fix)}</span></div></div>`;
+  });
+  /* ext links */
+  const enc=encodeURIComponent(state.hostname);
+  $('ssllabsLink').href='https://www.ssllabs.com/ssltest/analyze.html?d='+enc;
+  $('shLink').href='https://securityheaders.com/?q='+enc+'&followRedirects=on';
+  $('vtLink').href='https://www.virustotal.com/gui/domain/'+state.hostname;
+}
+
+/* ================= ask AI ================= */
+function askAI(q){
+  const box=$('aiAnswer');box.style.display='block';
+  const crit=state.findings.filter(f=>f.severity==='critical');
+  const high=state.findings.filter(f=>f.severity==='high');
+  let a='';
+  if(q==='why'){
+    const bad=state.findings.filter(f=>['critical','high','medium'].includes(f.severity));
+    a= bad.length? 'امتیاز شما '+state.score+' است چون '+bad.length+' مشکل شناسایی شد. بیشترین افت به خاطر: '+bad.slice(0,3).map(f=>'«'+f.title+'»').join('، ')+'. هر کدام از این‌ها را که رفع کنید، امتیاز مستقیماً بالا می‌رود.' : 'امتیاز شما '+state.score+' است و عملاً مشکل جدی‌ای وجود ندارد؛ نمره‌ی بالای ۸۵ یعنی وضعیت سالم!';
+  }else if(q==='top'){
+    const top=[...crit,...high][0];
+    a= top? 'فوری‌ترین مشکل: «'+top.title+'». '+top.detail+' راه‌حل: '+top.fix : 'هیچ مشکل بحرانی یا پرخطری وجود ندارد؛ مهم‌ترین کار شما حفظ وضعیت فعلی با به‌روزرسانی منظم است.';
+  }else if(q==='email'){
+    const e=state.findings.filter(f=>f.category==='email');
+    const bad=e.filter(f=>f.severity!=='pass'&&f.severity!=='info');
+    a= bad.length? 'خیر، ایمیل شما کامل محافظت نشده: '+bad.map(f=>'«'+f.title+'»').join('، ')+'. تا رفع این موارد، امکان جعل ایمیل با دامنه‌ی شما وجود دارد.' : 'بله، وضعیت ایمیل شما خوب است — SPF، DMARC و DKIM بررسی شدند و سیاست‌های محافظتی فعال‌اند.';
+  }else if(q==='perfect'){
+    const todo=state.findings.filter(f=>f.fix&&f.fix!=='—'&&f.severity!=='pass').map((f,i)=>(i+1)+'. '+f.fix);
+    a= todo.length? 'برای رسیدن به نمره‌ی ۱۰۰ این مراحل را به‌ترتیب انجام دهید:<br>'+todo.slice(0,6).join('<br>') : 'شما تقریباً در نمره‌ی کامل هستید! فقط برنامه‌ی به‌روزرسانی ماهانه و پشتیبان‌گیری منظم را اضافه کنید.';
+  }
+  box.innerHTML='<b style="color:var(--violet)">🤖 پاسخ موتور هوش مصنوعی:</b><br>'+a;
+}
+
+/* ================= report export ================= */
+function downloadReport(){
+  const L=[];
+  L.push('==============================================');
+  L.push('   گزارش امنیتی سایه‌ی ماه | Saye-Mah Security');
+  L.push('==============================================');
+  L.push('هدف: '+state.hostname);
+  L.push('تاریخ: '+new Date().toLocaleString('fa-IR'));
+  L.push('امتیاز امنیتی: '+state.score+' / 100');
+  L.push('');
+  L.push('--- تحلیل هوش مصنوعی ---');
+  L.push($('aiSummaryText').textContent);
+  L.push('');
+  L.push('--- یافته‌ها ---');
+  state.findings.forEach((f,i)=>{
+    L.push((i+1)+'. ['+SEV[f.severity].label+'] '+f.title+' ('+(CATS[f.category]||'')+')');
+    L.push('   توضیح: '+f.detail);
+    L.push('   اثر: '+f.impact);
+    if(f.fix&&f.fix!=='—')L.push('   راه‌حل: '+f.fix);
+    L.push('');
+  });
+  L.push('--- توصیه‌ها ---');
+  state.findings.filter(f=>f.fix&&f.fix!=='—'&&f.severity!=='pass').forEach((f,i)=>L.push((i+1)+'. '+f.fix));
+  L.push('');
+  L.push('سایه‌ی ماه | wolftnt319@gmail.com | github.com/wolftnt319-design');
+  L.push('توجه: این گزارش خودکار است و جایگزین تست نفوذ تخصصی نیست.');
+  const blob=new Blob([L.join('\n')],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='saye-mah-report-'+state.hostname+'.txt';
+  a.click();
+}
+
+/* ================= history ================= */
+function renderHistory(host){
+  let h=[];try{h=JSON.parse(localStorage.getItem('sm_scans')||'[]')}catch(e){}
+  h=h.filter(x=>x!==host);h.unshift(host);h=h.slice(0,5);
+  try{localStorage.setItem('sm_scans',JSON.stringify(h))}catch(e){}
+  drawHistory(h);
+}
+function drawHistory(h){
+  if(!h.length)return;
+  $('historyBox').style.display='block';
+  $('historyList').innerHTML=h.map(x=>`<div class="item" onclick="document.getElementById('targetInput').value='${x}';startScan()"><span class="mono">${x}</span><span style="color:var(--cyan)">اسکن مجدد ⟳</span></div>`).join('');
+}
+try{drawHistory(JSON.parse(localStorage.getItem('sm_scans')||'[]'))}catch(e){}
+</script>
+</body>
+</html>
